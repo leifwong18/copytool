@@ -1,0 +1,16 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Frontend dependencies & build outputs
+/ui/node_modules/
+/ui/dist/
+
+# Distribution outputs (uploaded via GitHub Releases)
+/dist-portable/
+/dist-installer/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,22 @@
+[package]
+name = "copytool-convert"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+image.workspace = true
+tracing.workspace = true
+copytool-core = { path = "../copytool-core" }
+pdfium-render = "0.8"
+kamadak-exif = "0.6"
+chardetng = "0.1"
+encoding_rs = "0.8"
+cosmic-text = "0.12"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+quick-xml = "0.37"

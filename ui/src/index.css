@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+    /* Apple HIG + Liquid Glass Light System Tokens */
+    --apple-bg: #f5f5f7;
+    --apple-panel: rgba(255, 255, 255, 0.78);
+    --apple-panel-solid: #ffffff;
+    --apple-border: rgba(0, 0, 0, 0.08);
+    --apple-border-strong: rgba(0, 0, 0, 0.14);
+    --apple-label: #1d1d1f;
+    --apple-label-secondary: #515154;
+    --apple-label-tertiary: #86868b;
+    --apple-blue: #007aff;
+    --apple-blue-hover: #0066d6;
+    --apple-green: #34c759;
+    --apple-orange: #ff9500;
+    --apple-red: #ff3b30;
+
+    /* Fluent 2 4px / Carbon spacing tokens */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 20px;
+    --sp-6: 24px;
+    --sp-8: 32px;
+
+    --paper-shadow:
+      0 10px 24px -6px rgba(15, 23, 42, 0.14),
+      0 2px 8px -2px rgba(15, 23, 42, 0.07),
+      0 0 0 1px rgba(15, 23, 42, 0.06);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei UI", sans-serif;
+    background-color: var(--apple-bg);
+    color: var(--apple-label);
+    letter-spacing: -0.008em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.ball-mode,
+  body.ball-mode,
+  body.ball-mode #root {
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+}
+
+/* Soft macOS Tahoe ambient wallpaper aura so clear Liquid Glass has light & colour to bend */
+.apple-tahoe-canvas {
+  background-color: #eef3fa;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 14% 12%, rgba(125, 200, 255, 0.36), transparent 62%),
+    radial-gradient(ellipse 60% 54% at 86% 14%, rgba(196, 181, 253, 0.3), transparent 60%),
+    radial-gradient(ellipse 64% 58% at 78% 88%, rgba(134, 239, 172, 0.24), transparent 60%),
+    radial-gradient(ellipse 56% 52% at 22% 88%, rgba(253, 186, 116, 0.2), transparent 60%),
+    linear-gradient(180deg, #f3f7fd 0%, #eef2f8 100%);
+}
+
+/* Unified Apple Frosted Liquid Glass panel surface (cohesive with GlassCard & GlassButton surface="frosted") */
+.apple-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.64) 100%
+  );
+  backdrop-filter: saturate(190%) blur(28px);
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 10px 32px -10px rgba(15, 23, 42, 0.1),
+    0 2px 8px -2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.03);
+}
+
+/* Unified translucent glass sub-card inside drawers & modals */
+.apple-glass-card {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
+  backdrop-filter: saturate(170%) blur(18px);
+  -webkit-backdrop-filter: saturate(170%) blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 4px 16px -6px rgba(15, 23, 42, 0.07),
+    0 0 0 1px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* Unified frosted glass pill buttons inside overlays/lists (matches TopBar GlassButton without dark scrim bleed) */
+.apple-glass-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(246, 248, 252, 0.72) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 2px 8px -2px rgba(15, 23, 42, 0.09),
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+.apple-glass-btn:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 250, 255, 0.88) 100%
+  );
+  box-shadow:
+    0 4px 12px -2px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(0, 122, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+.apple-glass-btn:active {
+  transform: scale(0.97);
+}
+
+.apple-glass-btn-blue {
+  background: linear-gradient(180deg, #1a8cff 0%, #007aff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    0 4px 12px -2px rgba(0, 122, 255, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.apple-glass-btn-blue:hover {
+  filter: brightness(1.04);
+}
+.apple-glass-btn-blue:active {
+  transform: scale(0.97);
+}
+
+.apple-glass-btn-green {
+  background: linear-gradient(180deg, #3cd364 0%, #2ec255 100%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0 4px 12px -2px rgba(52, 199, 89, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.apple-glass-btn-green:hover {
+  filter: brightness(1.04);
+}
+.apple-glass-btn-green:active {
+  transform: scale(0.97);
+}
+
+/* ============================================================================
+ * High-Fidelity Pure-CSS Apple Liquid Glass Mode (html.css-glass-mode)
+ * Automatically activated on PCs without hardware WebGL2 (old GPUs / Basic
+ * Render Driver / SwiftShader / RDP / VMs) so the app stays 100% responsive
+ * at 60fps while preserving authentic Apple Liquid Glass sheen & depth.
+ * ============================================================================ */
+html.css-glass-mode button[data-glass-host] {
+  position: relative;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, filter 140ms ease;
+}
+
+/* Clear frosted glass buttons */
+html.css-glass-mode button[data-glass-host]:not([class*="bg-[#"]) {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(244, 248, 255, 0.72) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    0 4px 14px -4px rgba(15, 23, 42, 0.14),
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04) !important;
+}
+
+html.css-glass-mode button[data-glass-host]:not([class*="bg-[#"]):hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 251, 255, 0.86) 100%
+  ) !important;
+  box-shadow:
+    0 6px 18px -4px rgba(15, 23, 42, 0.16),
+    0 0 0 1px rgba(0, 122, 255, 0.18),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1) !important;
+}
+
+/* Tinted liquid glass buttons (Apple Blue / Green / Indigo / Red) */
+html.css-glass-mode button[data-glass-host][class*="bg-[#"] {
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    0 6px 18px -4px rgba(15, 23, 42, 0.24),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.12) !important;
+}
+
+html.css-glass-mode button[data-glass-host][class*="bg-[#"]:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+html.css-glass-mode button[data-glass-host]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Frosted GlassCard in CSS Glass Mode (exclude GlassTabs radiogroup which has its own glass track) */
+html.css-glass-mode div[data-glass-host]:not([role="radiogroup"]) {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.68) 100%
+  ) !important;
+  backdrop-filter: saturate(190%) blur(28px) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(28px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow:
+    0 18px 44px -14px rgba(15, 23, 42, 0.12),
+    0 4px 14px -4px rgba(15, 23, 42, 0.05),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+.paper-sheet {
+  box-shadow: var(--paper-shadow);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+
+@keyframes apple-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(0, 122, 255, 0);
+  }
+}
+
+.drag-active-ring {
+  animation: apple-pulse 1.4s ease-in-out infinite;
+}
+
+/* Subtle macOS-style scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(29, 29, 31, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(29, 29, 31, 0.3);
+}
