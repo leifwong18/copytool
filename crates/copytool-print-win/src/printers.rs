@@ -226,9 +226,38 @@ pub fn enumerate_printers() -> Result<Vec<PrinterInfo>> {
             let (severity, status_text) = translate_printer_status(info.Status, info.Attributes);
 
             let (supports_color, supports_duplex, max_copies, paper_sizes) =
-                query_device_capabilities(&name, &port_name);
+                if severity == PrinterSeverity::Offline {
+                    // Never invoke blocking Winspool RPC (DeviceCapabilitiesW / CreateDCW) on
+                    // offline or unreachable network printers, which can hang 30-60s per printer.
+                    (
+                        true,
+                        false,
+                        99,
+                        vec![
+                            PaperSizeInfo::default(),
+                            PaperSizeInfo {
+                                code: 11,
+                                name: "A5 (148 × 210 mm)".to_string(),
+                                width_mm: 148.0,
+                                height_mm: 210.0,
+                            },
+                            PaperSizeInfo {
+                                code: 1,
+                                name: "Letter (216 × 279 mm)".to_string(),
+                                width_mm: 215.9,
+                                height_mm: 279.4,
+                            },
+                        ],
+                    )
+                } else {
+                    query_device_capabilities(&name, &port_name)
+                };
 
-            let (dpi_x, dpi_y, hardware_margins_mm) = query_dc_metrics(&name);
+            let (dpi_x, dpi_y, hardware_margins_mm) = if severity == PrinterSeverity::Offline {
+                (300, 300, PrinterMarginsMm::default())
+            } else {
+                query_dc_metrics(&name)
+            };
 
             let default_paper_code = if paper_sizes.iter().any(|p| p.code == 9) {
                 9 // A4

@@ -154,6 +154,7 @@ export interface AppConfig {
   wechatCustomDir: string | null;
   floatingBallEnabled: boolean;
   requestAdminOnStartup: boolean;
+  hardwareGpuDisabled: boolean;
 }
 
 export interface WeChatFileEntry {

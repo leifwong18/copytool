@@ -1074,21 +1074,34 @@ fn extract_cli_file_args(args: &[String]) -> Vec<String> {
 }
 
 fn main() {
+    let raw_args: Vec<String> = std::env::args().collect();
+    let skip_auto_elevate = raw_args.iter().any(|a| a == "--no-auto-elevate");
+    let safe_mode_cli = raw_args.iter().any(|a| a == "--safe-mode");
+    let initial_cli_files = extract_cli_file_args(&raw_args);
+    let pre_cfg = ConfigStore::default_store().load();
+
     // Prevent WebView2 from routing Tauri's local `http://ipc.localhost` / `http://tauri.localhost`
     // requests through a Windows system HTTP proxy (e.g. Clash/VPN), which otherwise causes a ~20s
     // startup stall before Tauri falls back to postMessage IPC.
-    let existing_wv_args =
+    // Also honor `--safe-mode` or `hardware_gpu_disabled` to bypass broken Windows GPU drivers.
+    let mut wv_args =
         std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").unwrap_or_default();
-    if !existing_wv_args.contains("--no-proxy-server") {
-        let merged = if existing_wv_args.trim().is_empty() {
+    if !wv_args.contains("--no-proxy-server") {
+        wv_args = if wv_args.trim().is_empty() {
             "--no-proxy-server".to_string()
         } else {
-            format!("{} --no-proxy-server", existing_wv_args.trim())
+            format!("{} --no-proxy-server", wv_args.trim())
         };
-        // Safety: Called single-threaded at process startup before spawning any worker threads.
-        unsafe {
-            std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", merged);
-        }
+    }
+    if (safe_mode_cli || pre_cfg.hardware_gpu_disabled) && !wv_args.contains("--disable-gpu") {
+        wv_args = format!(
+            "{} --disable-gpu --disable-gpu-compositing",
+            wv_args.trim()
+        );
+    }
+    // Safety: Called single-threaded at process startup before spawning any worker threads.
+    unsafe {
+        std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", wv_args);
     }
 
     tracing_subscriber::fmt()
@@ -1098,20 +1111,16 @@ fn main() {
         )
         .init();
 
-    let raw_args: Vec<String> = std::env::args().collect();
-    let skip_auto_elevate = raw_args.iter().any(|a| a == "--no-auto-elevate");
-    let initial_cli_files = extract_cli_file_args(&raw_args);
-
     // If user enabled "启动时自动请求管理员权限", elevate once before launching Tauri
-    if !skip_auto_elevate && !is_running_as_admin() {
-        let pre_cfg = ConfigStore::default_store().load();
-        if pre_cfg.request_admin_on_startup {
-            if let Ok(exe) = std::env::current_exe() {
-                let mut forward_args = vec!["--no-auto-elevate".to_string()];
-                forward_args.extend(initial_cli_files.iter().cloned());
-                if relaunch_as_admin(&exe, &forward_args).is_ok() {
-                    return;
-                }
+    if !skip_auto_elevate && !is_running_as_admin() && pre_cfg.request_admin_on_startup {
+        if let Ok(exe) = std::env::current_exe() {
+            let mut forward_args = vec!["--no-auto-elevate".to_string()];
+            if safe_mode_cli {
+                forward_args.push("--safe-mode".to_string());
+            }
+            forward_args.extend(initial_cli_files.iter().cloned());
+            if relaunch_as_admin(&exe, &forward_args).is_ok() {
+                return;
             }
         }
     }

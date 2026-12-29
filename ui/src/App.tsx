@@ -84,6 +84,7 @@ const DEFAULT_CONFIG: AppConfig = {
   wechatCustomDir: null,
   floatingBallEnabled: false,
   requestAdminOnStartup: false,
+  hardwareGpuDisabled: false,
 };
 
 function playSoftSuccessChime() {
@@ -157,6 +158,7 @@ export default function App() {
   printingRef.current = printing;
   const activeDocIdRef = useRef(activeDocId);
   activeDocIdRef.current = activeDocId;
+  const printersInFlightRef = useRef(false);
 
   const pushToast = useCallback((kind: ToastMessage["kind"], text: string) => {
     const id = Date.now() + Math.random();
@@ -696,14 +698,22 @@ export default function App() {
     wechatHasUnread,
   ]);
 
-  // Lightweight periodic printer status check (every 15s while app is visible)
+  // Lightweight periodic printer status check (every 15s while app is visible, non-overlapping)
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (document.visibilityState === "visible" && !printingRef.current) {
+      if (
+        document.visibilityState === "visible" &&
+        !printingRef.current &&
+        !printersInFlightRef.current
+      ) {
+        printersInFlightRef.current = true;
         api
           .listPrinters()
           .then((list) => setPrinters(list))
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            printersInFlightRef.current = false;
+          });
       }
     }, 15000);
     return () => window.clearInterval(id);

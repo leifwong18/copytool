@@ -340,6 +340,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onLoadTestPage,
 }) => {
   const [tab, setTab] = useState<SettingsTab>("defaults");
+  const [webglGlass, setWebglGlass] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("copytool_webgl_glass") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   if (!open) return null;
 
@@ -1066,6 +1073,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         knobBounce={0.14}
                         checked={config.showMarginGuide}
                         onChange={(v) => onUpdateConfig({ showMarginGuide: v })}
+                      />
+                    }
+                  />
+
+                  <SettingRow
+                    title="高级 WebGL 实时折射特效"
+                    badge="默认关闭"
+                    description="默认使用全机型零卡顿纯 CSS 液态玻璃；仅建议在独立显卡电脑上开启（切换后自动刷新界面）"
+                    control={
+                      <Switch
+                        size="sm"
+                        theme="light"
+                        color="#007AFF"
+                        label=""
+                        lensScale={1.14}
+                        refraction={8}
+                        knobBounce={0.14}
+                        checked={webglGlass}
+                        onChange={(v) => {
+                          setWebglGlass(v);
+                          try {
+                            window.localStorage.setItem(
+                              "copytool_webgl_glass",
+                              v ? "1" : "0"
+                            );
+                          } catch {}
+                          window.location.reload();
+                        }}
+                      />
+                    }
+                  />
+
+                  <SettingRow
+                    title="老旧显卡 / 驱动兼容模式"
+                    description="若在老旧电脑或远程桌面上出现界面卡顿，可开启此项关闭 WebView2 GPU 加速（重启程序后生效）"
+                    control={
+                      <Switch
+                        size="sm"
+                        theme="light"
+                        color="#FF9500"
+                        label=""
+                        lensScale={1.14}
+                        refraction={8}
+                        knobBounce={0.14}
+                        checked={config.hardwareGpuDisabled}
+                        onChange={(v) =>
+                          onUpdateConfig({ hardwareGpuDisabled: v })
+                        }
                       />
                     }
                   />

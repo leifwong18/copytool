@@ -5,42 +5,54 @@ import App from "./App";
 import { FloatingBallApp } from "./components/FloatingBallApp";
 import "./index.css";
 
+const WEBGL_OPT_IN_KEY = "copytool_webgl_glass";
+
 /**
- * Guard against CPU software-emulated WebGL2 (e.g. Microsoft Basic Render Driver, SwiftShader,
- * WARP, RDP, VMs, or older office PCs with blacklisted GPU drivers).
+ * Default to our zero-lag, high-fidelity pure-CSS Apple Liquid Glass mode on every PC.
  *
- * Without this guard, WebGL2 shaders compile & run on the CPU, freezing WebView2 for 15-60s
- * and leaving the app completely unclickable. When no fast hardware WebGL2 GPU is present,
- * we immediately switch to our zero-lag, high-fidelity pure-CSS Apple Liquid Glass mode.
+ * Why: Compiling multi-pass WebGL2 GLSL shaders via Windows ANGLE D3D11 (d3dcompiler_47.dll)
+ * and running DOM-snapshot readbacks across 15+ buttons freezes older Intel/AMD integrated GPUs,
+ * Windows 10 office PCs, RDP sessions, and VMs — even when `failIfMajorPerformanceCaveat` passes.
+ *
+ * Users on modern discrete GPUs who want live WebGL2 shader refraction can opt in via Settings.
  */
 function initGraphicsMode() {
-  let hasFastGpu = false;
+  let enableWebGl = false;
   try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2", {
-      failIfMajorPerformanceCaveat: true,
-      alpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-    });
-    if (gl) {
-      let software = false;
-      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-      if (dbg) {
-        const renderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
-        if (/SwiftShader|Basic Render Driver|llvmpipe|Software|WARP|Mesa Offscreen/i.test(renderer)) {
-          software = true;
+    const optedIn = window.localStorage.getItem(WEBGL_OPT_IN_KEY) === "1";
+    if (optedIn) {
+      const probe = document.createElement("canvas");
+      const gl = probe.getContext("webgl2", {
+        failIfMajorPerformanceCaveat: true,
+        alpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+      });
+      if (gl) {
+        let software = false;
+        const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        if (dbg) {
+          const renderer = String(
+            gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || ""
+          );
+          if (
+            /SwiftShader|Basic Render Driver|llvmpipe|Software|WARP|Mesa Offscreen/i.test(
+              renderer
+            )
+          ) {
+            software = true;
+          }
         }
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+        enableWebGl = !software;
       }
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-      hasFastGpu = !software;
     }
   } catch {
-    hasFastGpu = false;
+    enableWebGl = false;
   }
 
-  if (!hasFastGpu) {
+  if (!enableWebGl) {
     document.documentElement.classList.add("css-glass-mode");
     const origGetContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (

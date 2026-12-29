@@ -78,6 +78,9 @@ pub struct AppConfig {
     /// Automatically request Windows UAC administrator elevation on startup when enabled
     #[serde(default)]
     pub request_admin_on_startup: bool,
+    /// Disable WebView2 hardware GPU acceleration on startup for PCs with broken/legacy GPU drivers
+    #[serde(default)]
+    pub hardware_gpu_disabled: bool,
 }
 
 fn default_countdown() -> u32 {
@@ -117,6 +120,7 @@ impl Default for AppConfig {
             wechat_custom_dir: None,
             floating_ball_enabled: false,
             request_admin_on_startup: false,
+            hardware_gpu_disabled: false,
         }
     }
 }
