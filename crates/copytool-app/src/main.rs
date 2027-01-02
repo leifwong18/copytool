@@ -130,6 +130,30 @@ fn bring_main_window_to_front(app: &AppHandle, keep_topmost: bool) {
     }
 }
 
+/// Reliably shuts down CopyTool on Windows without hanging inside Win32 `WM_CLOSE` or
+/// being kept alive by WebView2 secondary windows, PDFium, or loaded Win32 printer driver DLLs.
+fn shutdown_app(app: AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        if let Some(flag) = state.active_cancel.lock().unwrap().as_ref() {
+            flag.store(true, Ordering::SeqCst);
+        }
+        state.lan_server.stop();
+        state.hot_folder.update(&app, false, None);
+        state.wechat_watcher.update(&app, false, None);
+    }
+
+    for (_, win) in app.webview_windows() {
+        let _ = win.hide();
+    }
+
+    std::thread::spawn(move || {
+        app.exit(0);
+        // Fallback hard exit in case WebView2 / third-party printer driver DLL keeps tao alive
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        std::process::exit(0);
+    });
+}
+
 fn ensure_floating_ball_window(app: &AppHandle, visible: bool) -> Result<bool, String> {
     if let Some(ball) = app.get_webview_window("ball") {
         if visible {
@@ -212,7 +236,7 @@ async fn relaunch_as_admin_cmd(app: AppHandle) -> Result<(), String> {
     relaunch_as_admin(&exe, &["--no-auto-elevate".to_string()])
         .map_err(|e| e.to_string())?;
     // Exit current unelevated instance so single-instance hands over cleanly
-    app.exit(0);
+    shutdown_app(app);
     Ok(())
 }
 
@@ -241,27 +265,47 @@ async fn save_config(
         .config_store
         .save(&config)
         .map_err(|e| format!("保存配置失败: {}", e))?;
-    state.hot_folder.update(
-        &app,
-        config.hot_folder_enabled,
-        config.hot_folder_path.as_deref(),
-    );
-    state.wechat_watcher.update(
-        &app,
-        config.wechat_watch_enabled,
-        config.wechat_custom_dir.as_deref(),
-    );
 
-    if let Some(win) = app.get_webview_window("main") {
-        let _ = win.set_always_on_top(config.always_on_top);
-        if let Ok(hwnd) = win.hwnd() {
-            set_window_topmost(hwnd.0 as isize, config.always_on_top);
+    let prev = {
+        let mut guard = state.config.lock().unwrap();
+        let old = guard.clone();
+        *guard = config.clone();
+        old
+    };
+
+    if prev.hot_folder_enabled != config.hot_folder_enabled
+        || prev.hot_folder_path != config.hot_folder_path
+    {
+        state.hot_folder.update(
+            &app,
+            config.hot_folder_enabled,
+            config.hot_folder_path.as_deref(),
+        );
+    }
+
+    if prev.wechat_watch_enabled != config.wechat_watch_enabled
+        || prev.wechat_custom_dir != config.wechat_custom_dir
+    {
+        state.wechat_watcher.update(
+            &app,
+            config.wechat_watch_enabled,
+            config.wechat_custom_dir.as_deref(),
+        );
+    }
+
+    if prev.always_on_top != config.always_on_top {
+        if let Some(win) = app.get_webview_window("main") {
+            let _ = win.set_always_on_top(config.always_on_top);
+            if let Ok(hwnd) = win.hwnd() {
+                set_window_topmost(hwnd.0 as isize, config.always_on_top);
+            }
         }
     }
 
-    let _ = ensure_floating_ball_window(&app, config.floating_ball_enabled);
+    if prev.floating_ball_enabled != config.floating_ball_enabled {
+        let _ = ensure_floating_ball_window(&app, config.floating_ball_enabled);
+    }
 
-    *state.config.lock().unwrap() = config;
     Ok(())
 }
 
@@ -1141,20 +1185,16 @@ fn main() {
         .on_window_event(|window, event| {
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
                     let close_to_tray = window
                         .app_handle()
                         .try_state::<AppState>()
                         .map(|s| s.config.lock().unwrap().close_to_tray)
                         .unwrap_or(true);
                     if close_to_tray {
-                        api.prevent_close();
                         let _ = window.hide();
                     } else {
-                        // Exit completely when close_to_tray is disabled
-                        if let Some(ball) = window.app_handle().get_webview_window("ball") {
-                            let _ = ball.close();
-                        }
-                        window.app_handle().exit(0);
+                        shutdown_app(window.app_handle().clone());
                     }
                 }
             }
@@ -1257,7 +1297,7 @@ fn main() {
                         }
                     }
                     "quit" => {
-                        app.exit(0);
+                        shutdown_app(app.clone());
                     }
                     _ => {}
                 })

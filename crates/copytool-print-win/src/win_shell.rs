@@ -25,8 +25,8 @@ use windows::Win32::UI::Shell::{DragQueryFileW, ShellExecuteW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, ChangeWindowMessageFilterEx, GetForegroundWindow, GetWindowThreadProcessId,
     IsIconic, SetForegroundWindow, SetWindowPos, ShowWindow, HWND_NOTOPMOST, HWND_TOPMOST,
-    MSGFLT_ALLOW, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_RESTORE, SW_SHOW, SW_SHOWNORMAL,
-    WM_COPYDATA, WM_DROPFILES,
+    MSGFLT_ALLOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_RESTORE, SW_SHOW,
+    SW_SHOWNORMAL, WM_COPYDATA, WM_DROPFILES,
 };
 
 const CF_HDROP: u32 = 15;
@@ -151,6 +151,7 @@ pub fn set_window_topmost(hwnd_raw: isize, topmost: bool) {
         HWND_NOTOPMOST
     };
     unsafe {
+        // Never pass SWP_SHOWWINDOW here: updating Z-order must not force a hidden/closing window back on screen.
         let _ = SetWindowPos(
             hwnd,
             insert_after,
@@ -158,7 +159,7 @@ pub fn set_window_topmost(hwnd_raw: isize, topmost: bool) {
             0,
             0,
             0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
         );
     }
 }
